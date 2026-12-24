@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import html
+import textwrap
 
 import joblib
 import streamlit as st
@@ -52,6 +53,7 @@ def analyze_content(headline, body):
         "headline": headline.strip(),
         "text": body.strip(),
     }
+
 
 
 # Styling
@@ -233,31 +235,15 @@ if not MODEL_PATH.exists():
 
 model = load_model()
 
-
 # Header
 
-col_h1, col_h2 = st.columns([3.2, 1])
-
-with col_h1:
-    st.markdown(
-        """
-        <div class="top-label"><div class="dot"></div>THE VERIFICATION DESK</div>
-        <h1 class="main-title">Fake news detector</h1>
-        <p class="subtitle">Paste a news link or an excerpt to check whether the claim holds up.</p>
-        """,
-        unsafe_allow_html=True,
-    )
-
-with col_h2:
-    st.markdown(
-        """
-        <div style="padding-top: 1.8rem;">
-            <div class="badge-top">BEFORE YOU SHARE<span>Check the claim first.</span></div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
+st.markdown(
+    """
+    <h1 class="main-title">Fake news detector</h1>
+    <p class="subtitle">Paste a news link or an excerpt to check whether the claim holds up.</p>
+    """,
+    unsafe_allow_html=True,
+)
 
 # Main two-column layout
 
@@ -317,7 +303,6 @@ with left:
         else:
             st.warning("Please enter a URL or some news text.")
 
-
 # Right: verdict panel
 
 with right:
@@ -325,7 +310,7 @@ with right:
 
     if result is None:
         st.markdown(
-            """
+            textwrap.dedent("""
             <div class="card-right">
                 <div class="right-label">READ THE VERDICT</div>
                 <h2 class="right-title">Verdict stamps</h2>
@@ -352,13 +337,13 @@ with right:
                     The prediction may be less reliable for short or incomplete text.
                 </div>
             </div>
-            """,
+            """),
             unsafe_allow_html=True,
         )
     else:
         stamp_class = "real" if result["verdict"] == "REAL" else "fake"
         st.markdown(
-            f"""
+            textwrap.dedent(f"""
             <div class="card-right">
                 <div class="right-label">READ THE VERDICT</div>
                 <h2 class="right-title">Model prediction</h2>
@@ -387,7 +372,7 @@ with right:
                     A verdict is a starting point. Read the original sources before sharing.
                 </div>
             </div>
-            """,
+            """),
             unsafe_allow_html=True,
         )
 
@@ -403,6 +388,7 @@ if st.session_state.extracted:
 
 
 # Footer
+
 st.markdown(
     """
     <div class="footer">
