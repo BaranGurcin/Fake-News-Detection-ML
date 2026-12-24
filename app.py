@@ -9,7 +9,7 @@ MODEL_PATH = Path(__file__).parent / "fake_news_model.joblib"
 st.set_page_config(page_title="Fake News Detector", page_icon="📰")
 
 
-@st.cache_resource  # load the model once
+@st.cache_resource 
 def load_model():
     return joblib.load(MODEL_PATH)
 
@@ -26,12 +26,12 @@ def read_article(url):
 
 
 def show_result(headline, text):
-    # Same way of combining text as in the notebook
+   
     content = (headline.strip() + " " + text.strip()).strip()
     if len(content.split()) < 50:
         st.info("This text is short, so the result may be unreliable.")
 
-    probabilities = model.predict_proba([content])[0]  # order: [Fake, Real]
+    probabilities = model.predict_proba([content])[0] 
     fake, real = float(probabilities[0]), float(probabilities[1])
 
     verdict, color, score = (
