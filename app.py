@@ -70,7 +70,7 @@ st.markdown(
     .block-container {
         padding-top: 1.5rem !important;
         padding-bottom: 2rem !important;
-        max-width: 1100px !important;
+        max-width: 760px !important;
     }
     #MainMenu, footer, header { visibility: hidden; }
     .stDeployButton { display: none; }
@@ -87,11 +87,11 @@ st.markdown(
     .main-title {
         font-size: clamp(2.4rem, 5vw, 3.4rem); font-weight: 800;
         color: #111; letter-spacing: -.03em; line-height: 1.05;
-        margin: 0 0 .5rem 0;
+        margin: 0 0 .5rem 0; text-align: center;
     }
     .subtitle {
-        font-size: 1.05rem; color: #444;
-        margin-bottom: 1.8rem; max-width: 520px;
+        font-size: 1.05rem; color: #444; text-align: center;
+        margin: 0 auto 1.8rem; max-width: 560px;
     }
     .badge-top {
         background: #f0ede4; border: 1px solid #ddd8cc;
@@ -207,6 +207,36 @@ st.markdown(
         display: block; font-size: .7rem; letter-spacing: .08em;
         color: #c8e03a; margin-bottom: .3rem;
     }
+    .result-panel {
+        background: #fff; border: 1px solid #ebe6da; border-radius: 16px;
+        padding: 1.8rem; margin-top: 1.5rem; text-align: center;
+        box-shadow: 0 4px 24px rgba(0,0,0,.04);
+    }
+    .result-heading {
+        color: #777; font-size: .7rem; font-weight: 700;
+        letter-spacing: .12em; margin-bottom: .8rem;
+    }
+    .result-stamp-wrap { text-align: center; margin: 1rem 0 1.2rem; }
+    .result-stamp {
+        display: inline-block; font-weight: 800; font-size: clamp(2.2rem, 7vw, 3.2rem);
+        letter-spacing: .06em; padding: .6rem 1.7rem;
+        border: 6px double; border-radius: 6px; transform: rotate(-5deg);
+        background: transparent;
+    }
+    .result-stamp.real { color: #08783e; border-color: #08783e; }
+    .result-stamp.fake { color: #c81e1e; border-color: #c81e1e; }
+    .confidence { text-align: center; font-size: .95rem; color: #555; margin-top: 1rem; }
+    .confidence strong { color: #111; font-size: 1.2rem; }
+    .score-row { display: flex; gap: 12px; margin: 1.5rem auto 0; max-width: 420px; }
+    .score-box {
+        flex: 1; background: #f9f7f1; border-radius: 10px;
+        padding: 1rem; text-align: center; border: 1px solid #e5e0d4;
+    }
+    .score-box .label { font-size: .72rem; font-weight: 700; letter-spacing: .06em; margin-bottom: .25rem; }
+    .score-box .value { font-size: 1.5rem; font-weight: 800; }
+    .score-box.fake .label, .score-box.fake .value { color: #c81e1e; }
+    .score-box.real .label, .score-box.real .value { color: #08783e; }
+    .result-disclaimer { color: #777; font-size: .82rem; margin-top: 1.2rem; }
     .footer {
         display: flex; justify-content: space-between; align-items: center;
         gap: 1rem; flex-wrap: wrap; margin-top: 2rem; padding-top: 1.2rem;
@@ -235,6 +265,7 @@ if not MODEL_PATH.exists():
 
 model = load_model()
 
+
 # Header
 
 st.markdown(
@@ -245,64 +276,92 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Main two-column layout
 
-left, right = st.columns([1.15, 1], gap="large")
+# Centered story submission form
 
-with left:
+st.markdown(
+    """
+    <div class="card-left">
+        <div class="section-label">01 / SUBMIT A STORY</div>
+        <h2 class="section-title">What are you checking?</h2>
+        <p class="section-desc">Enter either a link or text from the story.</p>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.markdown('<div class="field-label">News URL</div>', unsafe_allow_html=True)
+url = st.text_input(
+    "News URL",
+    placeholder="https://example.com/news-story",
+    label_visibility="collapsed",
+    key="url_input",
+)
+
+st.markdown('<div class="or-divider">OR</div>', unsafe_allow_html=True)
+st.markdown('<div class="field-label">News text</div>', unsafe_allow_html=True)
+text_input = st.text_area(
+    "News text",
+    placeholder="Paste a headline, article, or excerpt...",
+    height=160,
+    label_visibility="collapsed",
+    key="text_input",
+)
+check = st.button("Check story  →", use_container_width=True)
+st.markdown("</div>", unsafe_allow_html=True)
+
+if check:
+    url = (url or "").strip()
+    text_input = (text_input or "").strip()
+
+    if url:
+        if not url.startswith(("http://", "https://")):
+            st.warning("Enter a full URL starting with http:// or https://.")
+        else:
+            with st.spinner("Reading the article..."):
+                headline, body = read_article(url)
+
+            if not body.strip():
+                st.error("Couldn't extract the article from that URL. Try pasting the text instead.")
+            else:
+                analyze_content(headline, body)
+                st.rerun()
+    elif text_input:
+        analyze_content("", text_input)
+        st.rerun()
+    else:
+        st.warning("Please enter a URL or some news text.")
+
+
+# Result appears below the form, centered on the page
+
+result = st.session_state.result
+if result is not None:
+    stamp_class = "real" if result["verdict"] == "REAL" else "fake"
     st.markdown(
-        """
-        <div class="card-left">
-            <div class="section-label">01 / SUBMIT A STORY</div>
-            <h2 class="section-title">What are you checking?</h2>
-            <p class="section-desc">Enter either a link or text from the story.</p>
-        """,
+        textwrap.dedent(f"""
+        <div class="result-panel">
+            <div class="result-heading">YOUR STORY ANALYSIS</div>
+            <div class="result-stamp-wrap">
+                <div class="result-stamp {stamp_class}">{result["verdict"]}</div>
+                <div class="confidence"><strong>{result["score"]:.1%}</strong> model confidence</div>
+            </div>
+            <div class="score-row">
+                <div class="score-box fake">
+                    <div class="label">FAKE</div>
+                    <div class="value">{result["fake"]:.1%}</div>
+                </div>
+                <div class="score-box real">
+                    <div class="label">REAL</div>
+                    <div class="value">{result["real"]:.1%}</div>
+                </div>
+            </div>
+            <div class="result-disclaimer">
+                This is a machine-learning prediction based on writing patterns, not an independent fact-check.
+            </div>
+        </div>
+        """),
         unsafe_allow_html=True,
     )
-
-    st.markdown('<div class="field-label">News URL</div>', unsafe_allow_html=True)
-    url = st.text_input(
-        "News URL",
-        placeholder="https://example.com/news-story",
-        label_visibility="collapsed",
-        key="url_input",
-    )
-
-    st.markdown('<div class="or-divider">OR</div>', unsafe_allow_html=True)
-    st.markdown('<div class="field-label">News text</div>', unsafe_allow_html=True)
-    text_input = st.text_area(
-        "News text",
-        placeholder="Paste a headline, article, or excerpt...",
-        height=160,
-        label_visibility="collapsed",
-        key="text_input",
-    )
-    check = st.button("Check story  →", use_container_width=True)
-
-    st.markdown("</div>", unsafe_allow_html=True)
-
-    if check:
-        url = (url or "").strip()
-        text_input = (text_input or "").strip()
-
-        if url:
-            if not url.startswith(("http://", "https://")):
-                st.warning("Enter a full URL starting with http:// or https://.")
-            else:
-                with st.spinner("Reading the article..."):
-                    headline, body = read_article(url)
-
-                if not body.strip():
-                    st.error("Couldn't extract the article from that URL. Try pasting the text instead.")
-                else:
-                    analyze_content(headline, body)
-                    st.rerun()
-        elif text_input:
-            analyze_content("", text_input)
-            st.rerun()
-        else:
-            st.warning("Please enter a URL or some news text.")
-
 
 
 # Submitted / extracted text
@@ -320,8 +379,8 @@ if st.session_state.extracted:
 st.markdown(
     """
     <div class="footer">
-        <div>FIELDCHECK / VERIFICATION DESK</div>
-        <div>A verdict is a starting point. Read the original sources before sharing.</div>
+        <div>FAKE NEWS DETECTOR</div>
+        <div>Always check original sources before sharing.</div>
     </div>
     """,
     unsafe_allow_html=True,
